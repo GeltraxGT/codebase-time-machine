@@ -182,15 +182,27 @@ def build_index(repos, api_get=None, owner=DEFAULT_OWNER):
         "docs": 0,
         "dropped_secret": 0,
         "dropped_credential_files": 0,
+        "deduped_file_docs": 0,
         "eras": 0,
     }
     index_repos = []
     docs = []
+    seen_file_docs = set()
 
     def add_doc(doc):
         if secret_scan((doc.get("title") or "") + "\n" + (doc.get("text") or "")):
             report["dropped_secret"] += 1
             return
+        if doc.get("type") == "file":
+            # Identical key-file content across eras is one document, dated
+            # at the first era it appeared (eras are processed in order).
+            # This keeps date<=at semantics and stops unchanged READMEs
+            # from dominating every answer.
+            key = (doc.get("repo"), doc.get("title"), hash(doc.get("text") or ""))
+            if key in seen_file_docs:
+                report["deduped_file_docs"] += 1
+                return
+            seen_file_docs.add(key)
         docs.append(doc)
 
     for repo in repos:

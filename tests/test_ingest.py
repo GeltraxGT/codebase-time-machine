@@ -197,8 +197,9 @@ class BuildIndexTest(unittest.TestCase):
         self.assertIn("demo:issue:3", ids)
         self.assertNotIn("demo:issue:1", ids)        # PR excluded from issues
         # Key files: top-level README/*.md only, dated at era end.
+        # Identical content across eras dedupes to the first era.
         self.assertIn("demo#0:README.md", ids)
-        self.assertIn("demo#1:README.md", ids)
+        self.assertNotIn("demo#1:README.md", ids)
         self.assertIn("demo#1:NOTES.md", ids)
         self.assertNotIn("demo#1:docs/guide.md", ids)
         file_doc = next(d for d in self.index["docs"] if d["id"] == "demo#0:README.md")
@@ -213,6 +214,7 @@ class BuildIndexTest(unittest.TestCase):
         self.assertEqual(self.report["eras"], 3)
         self.assertEqual(self.report["dropped_secret"], 2)
         self.assertEqual(self.report["dropped_credential_files"], 2)  # .env + secret-notes.md
+        self.assertEqual(self.report["deduped_file_docs"], 1)  # unchanged README in era 1
         self.assertEqual(self.report["docs"], len(self.index["docs"]))
 
 
